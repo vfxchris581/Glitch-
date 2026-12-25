@@ -20,15 +20,21 @@ set (PLLGLITCH_JUCE_PATH "" CACHE PATH "Existing JUCE checkout to use instead of
 
 # --- DSP: plain C++, no JUCE -------------------------------------------------
 add_library (pllglitch_dsp STATIC
+    src/dsp/Chop.cpp src/dsp/Chop.h
     src/dsp/CircuitModel.cpp src/dsp/CircuitModel.h
     src/dsp/CircuitValues.h
+    src/dsp/Curve.cpp src/dsp/Curve.h
+    src/dsp/CurvePlayer.cpp src/dsp/CurvePlayer.h
     src/dsp/Denormals.h
+    src/dsp/EffectChain.cpp src/dsp/EffectChain.h
     src/dsp/GlitchBehaviour.cpp src/dsp/GlitchBehaviour.h
     src/dsp/GlitchEngine.cpp src/dsp/GlitchEngine.h
     src/dsp/Halfband.cpp src/dsp/Halfband.h
     src/dsp/InputStage.cpp src/dsp/InputStage.h
     src/dsp/Parameters.h
-    src/dsp/PhaseLockedLoop.cpp src/dsp/PhaseLockedLoop.h)
+    src/dsp/PhaseLockedLoop.cpp src/dsp/PhaseLockedLoop.h
+    src/dsp/PlateReverb.cpp src/dsp/PlateReverb.h
+    src/dsp/Transport.h)
 target_include_directories (pllglitch_dsp PUBLIC src/dsp)
 set_target_properties (pllglitch_dsp PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
 if (MSVC)
@@ -40,7 +46,8 @@ endif()
 
 if (PLLGLITCH_BUILD_TESTS)
     enable_testing()
-    foreach (tool IN ITEMS "pllglitch-dsp-tests:tests/DspTests.cpp" "pllglitch-di-report:tests/DiReport.cpp" "pllglitch-render:tools/render.cpp")
+    foreach (tool IN ITEMS "pllglitch-dsp-tests:tests/DspTests.cpp" "pllglitch-chain-tests:tests/ChainTests.cpp"
+             "pllglitch-di-report:tests/DiReport.cpp" "pllglitch-render:tools/render.cpp")
         string (REPLACE ":" ";" pair ${tool})
         list (GET pair 0 name)
         list (GET pair 1 source)
@@ -51,6 +58,7 @@ if (PLLGLITCH_BUILD_TESTS)
         endif()
     endforeach()
     add_test (NAME dsp COMMAND pllglitch-dsp-tests)
+    add_test (NAME chain COMMAND pllglitch-chain-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/data)
 endif()
 
 if (NOT PLLGLITCH_BUILD_PLUGIN)

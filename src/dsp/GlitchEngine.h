@@ -25,11 +25,13 @@ public:
     void prepare (double sampleRate);
     void reset();
     void setParams (const Params&);
+    void setModulation (const LoopModulation& m) noexcept { modulation = m; }    // applied at the next tick
 
     // In place. right may be null (mono). sidechain may be null.
     void process (float* left, float* right, int numSamples, const float* sidechain = nullptr) noexcept;
 
     Telemetry telemetry() noexcept;
+    bool atTick() const noexcept { return tickCounter == 0; }
     int latencySamples() const noexcept { return factor > 2 ? 5 : 3; }
     int oversampling() const noexcept { return factor; }
 
@@ -46,6 +48,7 @@ private:
     bool primed = false;
 
     CircuitModel circuit[2];
+    LoopModulation modulation;
     Resampler upL, upR, upSide, downL, downR, dryL, dryR;
     Tone toneL, toneR;
 

@@ -18,6 +18,7 @@ void PhaseLockedLoop::reset()
     vc = vth + (vdd - vth) * (110.0 - fMinRef) / fSpanRef;   // charged to an open A string
     phase = errSmooth = activity = freq = 0.0;
     count = pc2 = 0;
+    ratio = 1.0;
     level = 1.0;
     prevSample = prevCorr = corr = 0.0;
 }
@@ -70,7 +71,7 @@ double PhaseLockedLoop::process (Edge input, bool inHigh, bool enabled, double e
 
         const double pin = std::clamp (vc + current * kick + v.ripple * errSmooth, 0.0, vdd * supply);
         const double refHz = (fMinRef + fSpanRef * std::max (0.0, pin - vth) / (vdd - vth)) * supply * v.vcoTrim;
-        freq = refHz * v.divider;
+        freq = ratio == 1.0 ? refHz * v.divider : std::min (refHz * v.divider * ratio, 0.45 / dt);
 
         const double step = freq * dt;                              // cycles per internal sample
         const double toVcoEdge = ((phase < 0.5 ? 0.5 : 1.0) - phase) / step;

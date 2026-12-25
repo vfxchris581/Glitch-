@@ -99,8 +99,8 @@ void GlitchEngine::tick()
     if (second && ! secondActive) circuit[1].reset();
     secondActive = second;
 
-    circuit[0].tick (now);
-    if (second) circuit[1].tick (now);
+    circuit[0].tick (now, modulation);
+    if (second) circuit[1].tick (now, modulation);
     primed = true;
 }
 
