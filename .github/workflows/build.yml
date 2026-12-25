@@ -70,7 +70,8 @@ jobs:
           if-no-files-found: error
 
   macos:
-    runs-on: macos-15
+    # Either kind of Mac builds the universal binary. Intel machines have had the shorter queue.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Configure (universal)
@@ -110,7 +111,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Apple Silicon, runner: macos-15 }
+          - { name: Apple Silicon, runner: macos-26 }
           - { name: Intel, runner: macos-15-intel }
     name: macos-validate (${{ matrix.name }})
     runs-on: ${{ matrix.runner }}
