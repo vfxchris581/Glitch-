@@ -6,6 +6,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a release for the version in CMakeLists.txt if everything passes
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -130,9 +135,9 @@ jobs:
           unzip -q pluginval.zip
           pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --timeout-ms 300000 --validate "/Library/Audio/Plug-Ins/VST3/PLL Glitch.vst3"
 
-  # A tag publishes nothing until every job above has passed.
+  # From a pushed tag, or from Run workflow with "publish" ticked. Nothing is published unless every job above passed.
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
     needs: [windows, macos, macos-validate]
     runs-on: ubuntu-latest
     permissions:
@@ -141,12 +146,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { pattern: installer-*, merge-multiple: true, path: dist }
-      - name: Tag has to match the project version
-        run: grep -q "project (PLLGlitch VERSION ${GITHUB_REF_NAME#v} " CMakeLists.txt
+      - name: Read the version; a pushed tag has to match it
+        run: |
+          version=$(sed -nE 's/^project \(PLLGlitch VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          test -n "$version"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          echo "TAG=v$version" >> "$GITHUB_ENV"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd dist && sha256sum * > SHA256SUMS.txt)
-          case "$GITHUB_REF_NAME" in v0.*) pre=--prerelease ;; *) pre= ;; esac
-          gh release create "$GITHUB_REF_NAME" $pre dist/* --title "PLL Glitch ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
+          case "$TAG" in v0.*) pre=--prerelease ;; *) pre= ;; esac
+          gh release create "$TAG" $pre dist/* --target "$GITHUB_SHA" --title "PLL Glitch ${TAG#v}" --notes-file CHANGELOG.md

@@ -54,5 +54,6 @@ pllglitch-di-report take.wav
 
 ## Releasing
 
-Set the version in `CMakeLists.txt`, update `CHANGELOG.md`, commit, then push a matching tag such as `v0.9.0`. CI builds,
-tests and publishes. Versions below 1.0 are marked as pre-releases.
+Set the version in `CMakeLists.txt`, update `CHANGELOG.md`, and push. Then either open Actions >
+Build > Run workflow on GitHub and tick **Publish**, or push a matching tag such as `v0.9.0`. CI builds, tests and
+publishes. Versions below 1.0 are marked as pre-releases.
