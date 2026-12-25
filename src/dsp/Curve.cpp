@@ -266,6 +266,36 @@ void Curve::draw (std::vector<Sample> raw, double tolerance)
     tidy();
 }
 
+void Curve::fill (double x0, double x1, double y)
+{
+    x0 = clamp01 (x0);
+    x1 = clamp01 (x1);
+    y = clamp01 (y);
+    if (! (x1 > x0) || points.size() + 6 > maxNodes) return;
+    if (x0 > 0.0) insert (x0);
+    if (x1 < 1.0) insert (x1);
+
+    std::vector<CurveNode> n;
+    const CurveNode* left = nullptr;
+    const CurveNode* right = nullptr;
+    for (auto& p : points)
+    {
+        if (p.x < x0) n.push_back (p);
+        if (p.x == x0 && left == nullptr) left = &p;        // the value the curve arrives with
+        if (p.x == x1) right = &p;                          // the value it leaves with
+    }
+    if (x0 > 0.0 && left != nullptr) { auto l = *left; l.outX = l.outY = 0.0; n.push_back (l); }
+    n.push_back ({ x0, y });
+    n.push_back ({ x1, y });
+    if (x1 < 1.0 && right != nullptr) { auto r = *right; r.inX = r.inY = 0.0; n.push_back (r); }
+    for (auto& p : points) if (p.x > x1) n.push_back (p);
+
+    // Neighbouring steps at the same height leave stacks of identical nodes.
+    n.erase (std::unique (n.begin(), n.end(), [] (const CurveNode& a, const CurveNode& b) { return a.x == b.x && a.y == b.y && b.outX == 0.0 && a.outX == 0.0; }), n.end());
+    points = std::move (n);
+    tidy();
+}
+
 void Curve::reverse()
 {
     std::reverse (points.begin(), points.end());

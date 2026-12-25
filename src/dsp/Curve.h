@@ -43,6 +43,8 @@ public:
     struct Sample { double x, y; };
     void draw (std::vector<Sample> samples, double tolerance = 0.006);
 
+    void fill (double x0, double x1, double y);         // a flat step with straight sides, for drawing on a grid
+
     void reverse();
     void invert();
     void smoothOut();

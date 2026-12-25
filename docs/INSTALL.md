@@ -17,4 +17,11 @@ It installs to `/Library/Audio/Plug-Ins/VST3/PLL Glitch.vst3`. To remove the plu
 
 It installs to `C:\Program Files\Common Files\VST3\PLL Glitch.vst3`. Remove it from Settings > Apps.
 
+## Updating
+
+Run the new installer over the old version. Your presets and shapes are kept, and sessions from 0.9 open with the sound they
+were saved with. A session saved in 0.10 loses its chop, plate and curves if you open it in 0.9.
+
+Uninstalling leaves your presets and shapes in place. The [manual](USER_MANUAL.md#presets) says where they are.
+
 `SHA256SUMS.txt` in each release lists checksums if you want to verify a download.

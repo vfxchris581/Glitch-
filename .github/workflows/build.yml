@@ -94,8 +94,8 @@ jobs:
       - name: Collect test programs
         run: |
           mkdir -p testkit
-          cp "$(find build -type f -perm +111 -name pllglitch-dsp-tests | head -1)" testkit/
-          cp "$(find build -type f -perm +111 -name pllglitch-plugin-tests | head -1)" testkit/
+          for t in dsp chain plugin host; do cp "$(find build -type f -perm +111 -name pllglitch-$t-tests | head -1)" testkit/; done
+          cp -R tests/data testkit/data
           tar -cf testkit.tar testkit
       - uses: actions/upload-artifact@v4
         with:
@@ -128,7 +128,9 @@ jobs:
         run: |
           tar -xf testkit.tar
           ./testkit/pllglitch-dsp-tests
+          ./testkit/pllglitch-chain-tests testkit/data
           ./testkit/pllglitch-plugin-tests
+          ./testkit/pllglitch-host-tests "/Library/Audio/Plug-Ins/VST3/PLL Glitch.vst3"
       - name: Validate in a VST3 host (pluginval, strictness 10)
         run: |
           curl -fsSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL/pluginval_macOS.zip"

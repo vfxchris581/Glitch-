@@ -20,7 +20,7 @@ For one architecture only, pass just `arm64` or `x86_64`. Signing and notarisati
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
-iscc /DAppVersion=0.9.0 packaging\windows.iss
+iscc /DAppVersion=0.10.0 packaging\windows.iss
 ```
 
 The last line needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
@@ -33,7 +33,18 @@ sudo apt install build-essential cmake ninja-build libasound2-dev libfreetype-de
 cmake -S . -B build -G Ninja && cmake --build build
 ```
 
-The plugin tests need a display; use `xvfb-run` on a server.
+The plugin and host tests need a display; use `xvfb-run` on a server.
+
+## Tests
+
+`ctest` runs all four:
+
+| Program | Covers |
+|---|---|
+| `pllglitch-dsp-tests` | The pedal circuit |
+| `pllglitch-chain-tests` | Chop, plate, curves, their destinations, and regression against 0.9 (`tests/data`) |
+| `pllglitch-plugin-tests` | Parameters, state, presets, undo, MIDI and drawing in the editor |
+| `pllglitch-host-tests` | The finished `.vst3`, loaded through the VST3 interface with a moving transport |
 
 ## Options
 
@@ -49,11 +60,12 @@ The plugin is written to `build/PLLGlitch_artefacts/Release/VST3`.
 
 ```sh
 pllglitch-render in.wav out.wav glitch=0.4 confusion=0.3 lockup=0.2 freq=2
+pllglitch-render in.wav out.wav chop=1 chopdiv=9 pattern=5 plate=1 chopsend=0.8 bpm=140
 pllglitch-di-report take.wav
 ```
 
 ## Releasing
 
 Set the version in `CMakeLists.txt`, update `CHANGELOG.md`, and push. Then either open Actions >
-Build > Run workflow on GitHub and tick **Publish**, or push a matching tag such as `v0.9.0`. CI builds, tests and
+Build > Run workflow on GitHub and tick **Publish**, or push a matching tag such as `v0.10.0`. CI builds, tests and
 publishes. Versions below 1.0 are marked as pre-releases.

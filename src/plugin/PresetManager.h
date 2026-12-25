@@ -1,12 +1,13 @@
 #pragma once
+#include "CurveStore.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
-// Factory presets are compiled in; user presets are small XML files. A preset never touches Input Gain or Bypass:
+// Factory presets are compiled in; user presets are small XML files that include the drawn curves and chop pattern. A preset never touches Input Gain or Bypass:
 // those belong to the player's guitar and session, not to the sound.
 class PresetManager
 {
 public:
-    explicit PresetManager (juce::AudioProcessorValueTreeState&, juce::File userFolder = defaultFolder());
+    PresetManager (juce::AudioProcessorValueTreeState&, CurveStore&, juce::File userFolder = defaultFolder());
 
     static juce::File defaultFolder();
     static constexpr auto fileExtension = ".pllglitch";
@@ -29,6 +30,7 @@ private:
     juce::File fileFor (const juce::String& name) const;
 
     juce::AudioProcessorValueTreeState& state;
+    CurveStore& curves;
     juce::File userFolder;
     juce::String current;
 };

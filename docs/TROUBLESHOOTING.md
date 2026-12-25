@@ -21,6 +21,17 @@ and ringing strings confuse the circuit by design. For tight low notes, try Orig
 
 **The advanced knobs do nothing.** Switch Original Mode off.
 
+**Chop or a curve drifts against the song.** Turn its Sync on. If it still ignores the song position, the DAW is not
+sending one: check that the transport is running.
+
+**Chop Send does nothing.** It needs both Chop and Plate switched on, and Level above zero.
+
+**A curve does nothing.** Check that it is On, that Amount is above zero, and that its destination is in use: Chop Rate and
+Chop Depth need Chop, and PLL Reference, Multiplier and Pitch need the circuit in the mix. In positions A to D the Multiplier
+curve replaces the switch's octave.
+
+**A curve with Loop off never starts.** It waits for a picked note. Very soft or tied notes may not count as one.
+
 **MIDI learn does not react.** The DAW must route MIDI to the track with the plugin. Many need a separate MIDI track whose
 output is PLL Glitch.
 

@@ -1,5 +1,6 @@
 #pragma once
-#include "../dsp/GlitchEngine.h"
+#include "../dsp/EffectChain.h"
+#include "CurveStore.h"
 #include "MidiLearn.h"
 #include "PluginParameters.h"
 #include "PresetManager.h"
@@ -24,7 +25,7 @@ public:
     const juce::String getName() const override { return JucePlugin_Name; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 6.0; }
+    double getTailLengthSeconds() const override;
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -40,19 +41,25 @@ public:
     {
         std::atomic<float> inputPeak { 0 }, outputPeak { 0 }, trackedHz { 0 }, outputHz { 0 }, error { 0 };
         std::atomic<bool> gateOpen { false }, held { false };
+        std::array<std::atomic<float>, pllglitch::numCurves> curvePosition {};
+        std::atomic<int> chopStep { -1 };
     } display;
 
+private:
+    pllglitch::EffectChain chain;       // first, so that everything below can refer to it
+
+public:
     juce::AudioProcessorValueTreeState state;
+    CurveStore curves;
     PresetManager presets;
     MidiLearn midi;
     UndoHistory history;
-    std::atomic<int> editorWidth { 0 };
+    std::atomic<int> editorWidth { 0 }, editorPage { 0 };
 
 private:
     static constexpr int delaySize = 8;     // power of two above the engine's latency
 
     ParameterReader reader;
-    pllglitch::GlitchEngine engine;
     float delay[2][delaySize] {};
     int delayAt = 0;
     float active = 1.0f, activeStep = 0.01f;    // 1 = effect, 0 = bypassed

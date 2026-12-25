@@ -1,16 +1,18 @@
-// Undo for things a person did in the editor: knob gestures and preset changes. Host automation and MIDI do not
+// Undo for things a person did in the editor: knob gestures, drawing and preset changes. Host automation and MIDI do not
 // send gestures, so they never fill the history.
 #pragma once
+#include "CurveStore.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
 class UndoHistory : private juce::AudioProcessorListener
 {
 public:
-    explicit UndoHistory (juce::AudioProcessor& p) : processor (p) { processor.addListener (this); }
+    UndoHistory (juce::AudioProcessor& p, CurveStore& c) : processor (p), curves (c) { processor.addListener (this); }
     ~UndoHistory() override { processor.removeListener (this); }
 
-    // Call before changing several parameters at once.
+    // Call before changing several parameters at once, or a drawing.
     void remember() { push (capture()); }
+    void forgetLast() { if (! past.empty()) past.pop_back(); }      // the change turned out to be none
     void undo() { step (past, future); }
     void redo() { step (future, past); }
     bool canUndo() const { return ! past.empty(); }
@@ -18,12 +20,18 @@ public:
     void clear() { past.clear(); future.clear(); }
 
 private:
-    using Snapshot = std::vector<float>;
+    struct Snapshot
+    {
+        std::vector<float> values;
+        CurveStore::Contents drawings;
+        bool operator== (const Snapshot& o) const { return values == o.values && drawings == o.drawings; }
+    };
 
     Snapshot capture() const
     {
         Snapshot s;
-        for (auto* p : processor.getParameters()) s.push_back (p->getValue());
+        for (auto* p : processor.getParameters()) s.values.push_back (p->getValue());
+        s.drawings = curves.contents();
         return s;
     }
 
@@ -41,11 +49,12 @@ private:
         const auto s = from.back();
         from.pop_back();
         const auto& params = processor.getParameters();
-        for (size_t i = 0; i < s.size(); ++i)
+        for (size_t i = 0; i < s.values.size(); ++i)
         {
             auto* p = params[static_cast<int> (i)];
-            if (! juce::exactlyEqual (p->getValue(), s[i])) p->setValueNotifyingHost (s[i]);
+            if (! juce::exactlyEqual (p->getValue(), s.values[i])) p->setValueNotifyingHost (s.values[i]);
         }
+        if (! (curves.contents() == s.drawings)) curves.setContents (s.drawings);
     }
 
     void audioProcessorParameterChanged (juce::AudioProcessor*, int, float) override {}
@@ -53,10 +62,11 @@ private:
     void audioProcessorParameterChangeGestureBegin (juce::AudioProcessor*, int) override { if (gestures++ == 0) before = capture(); }
     void audioProcessorParameterChangeGestureEnd (juce::AudioProcessor*, int) override
     {
-        if (gestures > 0 && --gestures == 0 && capture() != before) push (before);
+        if (gestures > 0 && --gestures == 0 && ! (capture() == before)) push (before);
     }
 
     juce::AudioProcessor& processor;
+    CurveStore& curves;
     std::vector<Snapshot> past, future;
     Snapshot before;
     int gestures = 0;

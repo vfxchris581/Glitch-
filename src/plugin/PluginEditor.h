@@ -1,39 +1,7 @@
 #pragma once
-#include "Displays.h"
-
-// A knob with its name, value box, tooltip and a right-click menu for MIDI learn and reset.
-class Knob : public juce::Component
-{
-public:
-    Knob (PllGlitchProcessor&, const char* parameterId, const juce::String& title, const juce::String& tip, bool large);
-    void resized() override;
-    void paint (juce::Graphics&) override;
-    void enablementChanged() override { slider.setEnabled (isEnabled()); repaint(); }
-    void showDetents (const juce::String& spaceSeparatedLabels);
-    void refreshMidi();
-
-private:
-    struct MenuSlider : juce::Slider
-    {
-        void mouseDown (const juce::MouseEvent& e) override
-        {
-            if (e.mods.isPopupMenu()) { if (onMenu) onMenu(); return; }
-            juce::Slider::mouseDown (e);
-        }
-        void mouseDrag (const juce::MouseEvent& e) override { if (! e.mods.isPopupMenu()) juce::Slider::mouseDrag (e); }
-        void mouseUp (const juce::MouseEvent& e) override { if (! e.mods.isPopupMenu()) juce::Slider::mouseUp (e); }
-        std::function<void()> onMenu;
-    };
-
-    void showMenu();
-
-    PllGlitchProcessor& processor;
-    juce::RangedAudioParameter& parameter;
-    juce::String title, badge;
-    MenuSlider slider;
-    juce::AudioProcessorValueTreeState::SliderAttachment attachment;
-    const bool large;
-};
+#include "Controls.h"
+#include "DesignerPage.h"
+#include "RhythmPage.h"
 
 class PllGlitchEditor : public juce::AudioProcessorEditor, public juce::Timer
 {
@@ -44,7 +12,7 @@ public:
     void resized() override;
 
 private:
-    static constexpr int baseWidth = 960, baseHeight = 600;
+    static constexpr int baseWidth = 960, baseHeight = 640;
 
     // Everything is laid out once at base size and scaled as a whole.
     struct Content : juce::Component
@@ -61,10 +29,22 @@ private:
     void presetChosen();
     void savePreset();
     void updateAdvanced();
+    void showPage (int index);
+    void paintPedal (juce::Graphics&);
 
     PllGlitchProcessor& processor;
     PedalLookAndFeel look;
     Content content { *this };
+
+    struct PedalPage : juce::Component
+    {
+        explicit PedalPage (PllGlitchEditor& e) : editor (e) { setInterceptsMouseClicks (false, true); }
+        void paint (juce::Graphics& g) override { editor.paintPedal (g); }
+        PllGlitchEditor& editor;
+    } pedalPage { *this };
+    RhythmPage rhythmPage;
+    DesignerPage designerPage;
+    juce::TextButton tabs[3];
     juce::TooltipWindow tooltips { this, 600 };
 
     juce::TextButton previous { "<" }, next { ">" }, save { "Save" }, remove { "Delete" }, undo { "Undo" }, redo { "Redo" };

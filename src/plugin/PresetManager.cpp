@@ -6,7 +6,18 @@ using namespace juce;
 namespace
 {
 struct Value { const char* id; float value; };
-struct Factory { const char* name; std::vector<Value> values; };    // anything not listed is at its default
+struct CurveValue { int curve; const char* what; float value; };
+struct Drawing { int curve; pllglitch::Curve shape; };
+
+// Anything not listed is at its default.
+struct Factory
+{
+    const char* name;
+    std::vector<Value> values;
+    std::vector<CurveValue> curveValues {};
+    std::vector<Drawing> drawings {};
+    std::optional<pllglitch::ChopPattern> pattern {};
+};
 
 const std::vector<Factory>& factory()
 {
@@ -27,6 +38,29 @@ const std::vector<Factory>& factory()
                                   { ids::originalMode, 0 }, { ids::mix, 0.60f }, { ids::tracking, 0.65f }, { ids::sensitivity, 0.6f } } },
         { "Ambient Glitch",     { { ids::glitch, 0.30f }, { ids::confusion, 0.35f }, { ids::lockUp, 0.75f }, { ids::frequency, 2 },
                                   { ids::originalMode, 0 }, { ids::mix, 0.42f }, { ids::shape, -0.55f }, { ids::width, 1.0f }, { ids::dynamics, 0.7f } } },
+
+        // Chop, plate and curves
+        { "Chopped Plate",      { { ids::glitch, 0.15f }, { ids::chopOn, 1 }, { ids::chopPattern, 5 }, { ids::chopDivision, 9 }, { ids::chopGate, 0.6f },
+                                  { ids::plateOn, 1 }, { ids::chopSend, 0.75f }, { ids::plateLevel, 0.55f }, { ids::plateDecay, 3.2f }, { ids::platePreDelay, 18 } } },
+        { "Breakdown Gate",     { { ids::route, 1 }, { ids::glitch, 0.30f }, { ids::confusion, 0.25f }, { ids::chopOn, 1 }, { ids::chopPattern, 12 },
+                                  { ids::chopDivision, 9 }, { ids::chopGate, 0.8f }, { ids::chopSmooth, 0.0f } },
+                                {}, {}, pllglitch::ChopPattern { 1, 0, 1, 1,  0, 0, 1, 0,  1, 1, 0, 1,  0, 1, 0, 0 } },
+        { "Drawn Siren",        { { ids::originalMode, 0 }, { ids::mix, 0.65f }, { ids::glitch, 0.20f } },
+                                { { 0, ids::on, 1 }, { 0, ids::destination, 2 }, { 0, ids::amount, 0.5f }, { 0, ids::length, 5 } },
+                                { { 0, pllglitch::Curve::shape (11) } } },
+        { "Harmonic Staircase", { { ids::glitch, 0.12f }, { ids::chopOn, 1 }, { ids::chopDivision, 9 }, { ids::chopGate, 0.7f }, { ids::chopDepth, 0.8f } },
+                                { { 1, ids::on, 1 }, { 1, ids::destination, 1 }, { 1, ids::amount, 0.7f }, { 1, ids::length, 5 } },
+                                { { 1, pllglitch::Curve::shape (8) } } },
+        { "Glitch Swell",       { { ids::confusion, 0.35f }, { ids::lockUp, 0.25f }, { ids::frequency, 1 }, { ids::plateOn, 1 }, { ids::plateSend, 0.45f }, { ids::plateDecay, 4.5f } },
+                                { { 2, ids::on, 1 }, { 2, ids::destination, 3 }, { 2, ids::length, 6 },
+                                  { 3, ids::on, 1 }, { 3, ids::destination, 5 }, { 3, ids::length, 6 }, { 3, ids::amount, 0.6f }, { 3, ids::direction, 1 } },
+                                { { 2, pllglitch::Curve::shape (5) }, { 3, pllglitch::Curve::shape (5) } } },
+        { "Accelerator",        { { ids::glitch, 0.25f }, { ids::chopOn, 1 }, { ids::plateOn, 1 }, { ids::chopSend, 0.5f }, { ids::plateDecay, 1.6f } },
+                                { { 3, ids::on, 1 }, { 3, ids::destination, 6 }, { 3, ids::length, 6 } },
+                                { { 3, pllglitch::Curve ({ { 0, 0.23 }, { 1, 0.85, -0.4, -0.05 } }) } } },
+        { "Ghost Note",         { { ids::originalMode, 0 }, { ids::mix, 0.55f }, { ids::shape, -0.4f }, { ids::plateOn, 1 }, { ids::plateSend, 0.6f }, { ids::plateDecay, 6.0f }, { ids::plateLevel, 0.6f } },
+                                { { 0, ids::on, 1 }, { 0, ids::destination, 0 }, { 0, ids::amount, 0.55f }, { 0, ids::length, 7 }, { 0, ids::direction, 2 } },
+                                { { 0, pllglitch::Curve::shape (12) } } },
     };
     return presets;
 }
@@ -34,7 +68,7 @@ const std::vector<Factory>& factory()
 bool isPersonal (const String& id) { return id == ids::inputGain || id == ids::bypass; }
 }
 
-PresetManager::PresetManager (AudioProcessorValueTreeState& s, File f) : state (s), userFolder (std::move (f)), current (factory()[0].name) {}
+PresetManager::PresetManager (AudioProcessorValueTreeState& s, CurveStore& c, File f) : state (s), curves (c), userFolder (std::move (f)), current (factory()[0].name) {}
 
 File PresetManager::defaultFolder()
 {
@@ -78,8 +112,13 @@ bool PresetManager::loadFactory (int index)
     apply ([&preset] (RangedAudioParameter& p)
     {
         for (auto& v : preset.values) if (p.paramID == v.id) return p.convertTo0to1 (v.value);
+        for (auto& v : preset.curveValues) if (p.paramID == ids::curve (v.curve, v.what)) return p.convertTo0to1 (v.value);
         return p.getDefaultValue();
     });
+    CurveStore::Contents drawings;
+    for (auto& d : preset.drawings) drawings.curves[static_cast<size_t> (d.curve)] = d.shape;
+    if (preset.pattern) drawings.pattern = *preset.pattern;
+    curves.setContents (drawings);
     current = preset.name;
     return true;
 }
@@ -105,6 +144,7 @@ bool PresetManager::loadUser (const String& name)
         const auto it = values.find (p.paramID);
         return it != values.end() && std::isfinite (it->second) ? p.convertTo0to1 (it->second) : p.getDefaultValue();
     });
+    curves.restoreFromXml (*xml);
     current = file.getFileNameWithoutExtension();
     return true;
 }
@@ -124,6 +164,7 @@ bool PresetManager::saveUser (const String& name)
                 e->setAttribute ("id", p->paramID);
                 e->setAttribute ("value", static_cast<double> (p->convertFrom0to1 (p->getValue())));
             }
+    curves.addToXml (xml);
     if (! xml.writeTo (file)) return false;
     current = file.getFileNameWithoutExtension();
     return true;

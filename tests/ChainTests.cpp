@@ -421,6 +421,18 @@ static void curveTests()
     check (outside < 1e-6, "freehand: the rest of the curve does not move", outside);
     check (c.nodes().size() < 40, "freehand: stays editable (nodes)", static_cast<double> (c.nodes().size()));
 
+    Curve st = Curve::shape (4);
+    for (int k = 11; k >= 4; --k) st.fill (k / 16.0, (k + 1) / 16.0, (k % 3) * 0.5);
+    st.fill (6 / 16.0, 7 / 16.0, 0.25);
+    double stepError = 0, stepOutside = 0;
+    for (double t = 0.0005; t < 1; t += 0.001)
+    {
+        const int k = static_cast<int> (t * 16);
+        if (k >= 4 && k < 12) stepError = std::max (stepError, std::abs (st.evaluate (t) - (k == 6 ? 0.25 : (k % 3) * 0.5)));
+        else stepOutside = std::max (stepOutside, std::abs (st.evaluate (t) - before.evaluate (t)));
+    }
+    check (stepError < 1e-9 && stepOutside < 1e-9, "grid drawing: exact steps, rest untouched (worst error)", std::max (stepError, stepOutside));
+
     uint32_t s = 5;
     auto rnd = [&s] { s = s * 1664525u + 1013904223u; return static_cast<double> (s >> 8) / 16777216.0; };
     bool sane = true;
@@ -428,7 +440,7 @@ static void curveTests()
     for (int i = 0; i < 3000; ++i)
     {
         const int n = static_cast<int> (rnd() * static_cast<double> (f.nodes().size()));
-        switch (static_cast<int> (rnd() * 9))
+        switch (static_cast<int> (rnd() * 10))
         {
             case 0: f.insert (rnd(), rnd()); break;
             case 1: f.remove (n); break;
@@ -437,6 +449,7 @@ static void curveTests()
             case 4: f.makeSmooth (n); break;
             case 5: f.reverse(); break;
             case 6: f.invert(); break;
+            case 8: f.fill (rnd(), rnd(), rnd()); break;
             case 7: { std::vector<Curve::Sample> v; double x = rnd(); for (int k = 0; k < 20; ++k) v.push_back ({ x += 0.1 * (rnd() - 0.5), rnd() }); f.draw (v); break; }
             default: if (i % 50 == 0) f.smoothOut();
         }

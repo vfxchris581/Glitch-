@@ -6,7 +6,7 @@ if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set (CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-project (PLLGlitch VERSION 0.9.0 LANGUAGES C CXX)
+project (PLLGlitch VERSION 0.10.0 LANGUAGES C CXX)
 
 set (CMAKE_CXX_STANDARD 17)
 set (CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -94,6 +94,10 @@ juce_add_plugin (PLLGlitch
     COPY_PLUGIN_AFTER_BUILD FALSE)
 
 target_sources (PLLGlitch PRIVATE
+    src/plugin/Controls.cpp src/plugin/Controls.h
+    src/plugin/CurveEditor.cpp src/plugin/CurveEditor.h
+    src/plugin/CurveStore.cpp src/plugin/CurveStore.h
+    src/plugin/DesignerPage.cpp src/plugin/DesignerPage.h
     src/plugin/Displays.cpp src/plugin/Displays.h
     src/plugin/LookAndFeel.cpp src/plugin/LookAndFeel.h
     src/plugin/MidiLearn.cpp src/plugin/MidiLearn.h
@@ -101,6 +105,7 @@ target_sources (PLLGlitch PRIVATE
     src/plugin/PluginParameters.cpp src/plugin/PluginParameters.h
     src/plugin/PluginProcessor.cpp src/plugin/PluginProcessor.h
     src/plugin/PresetManager.cpp src/plugin/PresetManager.h
+    src/plugin/RhythmPage.cpp src/plugin/RhythmPage.h
     src/plugin/UndoHistory.h)
 
 target_compile_definitions (PLLGlitch PUBLIC
@@ -121,4 +126,12 @@ if (PLLGLITCH_BUILD_TESTS)
         target_compile_definitions (pllglitch-plugin-tests PRIVATE _CRT_SECURE_NO_WARNINGS)
     endif()
     add_test (NAME plugin COMMAND pllglitch-plugin-tests)
+
+    # Loads the built bundle from outside, like a DAW.
+    juce_add_console_app (pllglitch-host-tests PRODUCT_NAME "pllglitch-host-tests")
+    target_sources (pllglitch-host-tests PRIVATE tests/HostTests.cpp)
+    target_compile_definitions (pllglitch-host-tests PRIVATE JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    target_link_libraries (pllglitch-host-tests PRIVATE pllglitch_dsp juce::juce_audio_processors juce::juce_recommended_config_flags)
+    add_dependencies (pllglitch-host-tests PLLGlitch_VST3)
+    add_test (NAME host COMMAND pllglitch-host-tests "$<TARGET_PROPERTY:PLLGlitch_VST3,JUCE_PLUGIN_ARTEFACT_FILE>")
 endif()

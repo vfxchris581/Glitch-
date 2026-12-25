@@ -4,9 +4,11 @@ A VST3 guitar effect built around a simulated analog phase-locked loop, inspired
 drives a CD4046-style loop that multiplies its pitch by one to six octaves. The Glitch, Confusion and Lock-Up controls
 make that loop fail in different ways. Nothing is random: every glitch comes from what you play.
 
-**Status: 0.9, beta.** It is a behavioural model, not a component-level copy. The pedal's schematic is not public and no
+**Status: 0.10, beta.** It is a behavioural model, not a component-level copy. The pedal's schematic is not public and no
 unit has been measured. [docs/RESEARCH.md](docs/RESEARCH.md) lists what is documented and what is assumed.
 
+- Chop, a rhythmic gate locked to the song, and a plate reverb whose tails ring through its gaps
+- Designer: draw up to four curves by hand and let them steer the loop, the glitches or the chop
 - VST3 for macOS 10.13 or later (one universal file for Intel and Apple Silicon) and 64-bit Windows 10 / 11
 - 44.1 to 192 kHz, mono or stereo, 0.1 ms latency, reported to the host
 - Every parameter automatable, MIDI learn, presets, undo and redo, resizable window
