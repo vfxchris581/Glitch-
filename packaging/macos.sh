@@ -27,7 +27,11 @@ fi
 
 # Relocation would let the installer "update" a stray copy elsewhere instead of the plug-in folder.
 pkgbuild --analyze --root "$work/root" "$work/components.plist" >/dev/null
-/usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" "$work/components.plist"
+# macOS lists the bundle here only if it treats .vst3 as a component; if it does not, nothing can be relocated.
+if /usr/libexec/PlistBuddy -c "Print :0:RootRelativeBundlePath" "$work/components.plist" >/dev/null 2>&1; then
+    /usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" "$work/components.plist" 2>/dev/null \
+        || /usr/libexec/PlistBuddy -c "Add :0:BundleIsRelocatable bool false" "$work/components.plist"
+fi
 
 pkg="$out/PLL-Glitch-$version-macOS-universal.pkg"
 pkgbuild --root "$work/root" --component-plist "$work/components.plist" --identifier com.vfxchris581.pllglitch.vst3 \

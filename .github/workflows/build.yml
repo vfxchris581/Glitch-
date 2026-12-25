@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  cancel-in-progress: false
 
 env:
   PLUGINVAL: v1.0.4
@@ -29,11 +29,16 @@ jobs:
       - name: Tests
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Validate in a VST3 host (pluginval, strictness 10)
-        shell: bash
+        shell: pwsh
         run: |
-          curl -fsSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL/pluginval_Windows.zip"
-          unzip -q pluginval.zip
-          ./pluginval.exe --strictness-level 10 --timeout-ms 300000 --validate "build/PLLGlitch_artefacts/Release/VST3/PLL Glitch.vst3"
+          Invoke-WebRequest "https://github.com/Tracktion/pluginval/releases/download/$env:PLUGINVAL/pluginval_Windows.zip" -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          $exe = (Get-ChildItem pluginval -Recurse -Filter pluginval.exe)[0].FullName
+          # A GUI program: PowerShell only waits for it, and sees its exit code, through Start-Process.
+          $p = Start-Process $exe -ArgumentList '--strictness-level','10','--timeout-ms','300000','--validate','"build/PLLGlitch_artefacts/Release/VST3/PLL Glitch.vst3"' -Wait -PassThru -NoNewWindow -RedirectStandardOutput pluginval.log
+          Get-Content pluginval.log -Tail 40
+          if ($p.ExitCode -ne 0) { throw "pluginval exit code $($p.ExitCode)" }
+          if (-not (Select-String -Path pluginval.log -Pattern '^SUCCESS' -Quiet)) { throw 'pluginval did not report success' }
       - name: Installer
         shell: pwsh
         run: |
